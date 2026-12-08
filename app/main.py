@@ -1,16 +1,3 @@
-"""FastAPI app: the HTTP endpoints for every channel.
-
-    GET  /                     demo page with the chat widget
-    POST /chat                 web chat (used by static/widget.js)
-    GET  /webhooks/whatsapp    Meta's one-time verification
-    POST /webhooks/whatsapp    incoming WhatsApp messages
-    GET  /webhooks/messenger   Meta's one-time verification
-    POST /webhooks/messenger   incoming Messenger messages
-    GET  /health               for uptime checks
-
-Run with:  uvicorn app.main:create_app --factory
-"""
-
 import json
 import logging
 
@@ -33,7 +20,6 @@ STATIC_DIR = PROJECT_ROOT / "static"
 
 
 class ChatRequest(BaseModel):
-    # A random id the widget stores in the browser, so each visitor has their own memory.
     session_id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     message: str = Field(min_length=1, max_length=1000)
 
@@ -44,8 +30,6 @@ class ChatResponse(BaseModel):
 
 
 class SeenMessages:
-    """Remembers recent message ids. Meta sometimes delivers the same webhook
-    twice; without this the customer would get two answers."""
 
     def __init__(self, limit: int = 5000):
         self.limit = limit
@@ -66,7 +50,6 @@ def build_assistant(settings: Settings) -> SupportAssistant:
     knowledge = KnowledgeBase.from_directory(settings.knowledge_dir)
     log.info("Loaded %d knowledge chunks from %s", len(knowledge.chunks), settings.knowledge_dir)
     return SupportAssistant(
-        # Reads ANTHROPIC_API_KEY from the environment.
         client=anthropic.AsyncAnthropic(),
         knowledge=knowledge,
         memory=ConversationMemory(settings.memory_max_turns, settings.memory_ttl_seconds),
@@ -83,7 +66,6 @@ def create_app(
     assistant: SupportAssistant | None = None,
     sender: MetaSender | None = None,
 ) -> FastAPI:
-    """Build the app. Tests pass their own settings, assistant and sender."""
     if settings is None:
         load_dotenv()
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -110,7 +92,6 @@ def create_app(
         )
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-    # ---- Web chat -------------------------------------------------------
 
     @app.get("/", include_in_schema=False)
     async def demo_page() -> FileResponse:
@@ -125,17 +106,14 @@ def create_app(
         reply = await assistant.reply(f"web:{body.session_id}", body.message.strip())
         return ChatResponse(reply=reply.text, handoff=reply.handoff)
 
-    # ---- Meta webhooks --------------------------------------------------
 
     def verify_subscription(mode: str | None, token: str | None, challenge: str | None):
-        """Meta's one-time GET check: echo the challenge if the token matches."""
         token_ok = settings.meta_verify_token and token == settings.meta_verify_token
         if mode == "subscribe" and token_ok and challenge:
             return PlainTextResponse(challenge)
         return PlainTextResponse("Forbidden", status_code=403)
 
     async def read_signed_payload(request: Request) -> dict | None:
-        """The JSON body, or None if the signature is wrong or the body is not JSON."""
         raw_body = await request.body()
         if not verify_signature(settings.meta_app_secret, raw_body, request.headers.get("x-hub-signature-256")):
             log.warning("Rejected webhook with a missing or invalid signature")
@@ -169,8 +147,6 @@ def create_app(
             return JSONResponse({"status": "rejected"}, status_code=403)
         for message in parse_whatsapp(payload):
             if seen.is_new(message.message_id):
-                # Answer after responding: Meta expects a quick 200 and
-                # re-sends the webhook if it does not get one.
                 background.add_task(answer_whatsapp, message)
         return {"status": "ok"}
 

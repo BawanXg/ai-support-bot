@@ -1,6 +1,3 @@
-"""Shared test helpers. Nothing here touches the network or needs an API key:
-the Anthropic client and the Graph API sender are replaced by fakes."""
-
 import hashlib
 import hmac
 import json
@@ -20,8 +17,6 @@ VERIFY_TOKEN = "test-verify-token"
 
 
 class FakeMessages:
-    """Stands in for `client.beta.messages`. Records each request and returns
-    a canned reply, or raises `error` if one is set."""
 
     def __init__(self):
         self.calls: list[dict] = []
@@ -45,7 +40,6 @@ class FakeAnthropic:
 
 
 class FakeSender:
-    """Stands in for MetaSender and records what would have been sent."""
 
     def __init__(self):
         self.sent: list[tuple[str, str, str]] = []
@@ -90,7 +84,6 @@ def client(assistant, sender):
 
 
 def signed_post(client, url, payload, secret=APP_SECRET):
-    """POST a JSON payload with a valid Meta signature, like Meta would."""
     body = json.dumps(payload).encode()
     signature = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return client.post(url, content=body, headers={"Content-Type": "application/json", "X-Hub-Signature-256": signature})

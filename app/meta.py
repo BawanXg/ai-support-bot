@@ -1,11 +1,3 @@
-"""Meta platform helpers: WhatsApp Cloud API and Facebook Messenger.
-
-Both channels work the same way:
-1. Meta calls GET on the webhook once, to check we own it (verify token).
-2. Meta POSTs every new message, signed with the app secret.
-3. We reply by calling the Graph API with an access token.
-"""
-
 import hashlib
 import hmac
 import logging
@@ -20,33 +12,21 @@ MESSENGER_MAX_LENGTH = 2000
 
 
 def verify_signature(app_secret: str, body: bytes, signature_header: str | None) -> bool:
-    """Check the X-Hub-Signature-256 header Meta sends with every webhook.
-
-    Without this check, anyone who finds the webhook URL could post fake
-    messages and make the bot spend API credit and message strangers.
-    No app secret configured means nothing can be verified, so we refuse.
-    """
     if not app_secret or not signature_header or not signature_header.startswith("sha256="):
         return False
     expected = hmac.new(app_secret.encode(), body, hashlib.sha256).hexdigest()
     received = signature_header.removeprefix("sha256=")
-    # compare_digest takes the same time whether or not the strings match.
     return hmac.compare_digest(expected, received)
 
 
 @dataclass
 class IncomingMessage:
-    sender_id: str   # WhatsApp phone number or Messenger page-scoped id
+    sender_id: str
     text: str
-    message_id: str  # used to ignore Meta's duplicate deliveries
+    message_id: str
 
 
 def parse_whatsapp(payload: dict) -> list[IncomingMessage]:
-    """Pull the text messages out of a WhatsApp webhook payload.
-
-    Payloads that only report delivery status (sent, delivered, read) and
-    non-text messages (images, voice notes) are skipped.
-    """
     messages = []
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
@@ -60,11 +40,6 @@ def parse_whatsapp(payload: dict) -> list[IncomingMessage]:
 
 
 def parse_messenger(payload: dict) -> list[IncomingMessage]:
-    """Pull the text messages out of a Messenger webhook payload.
-
-    Echoes (copies of messages the page itself sent) are skipped, otherwise
-    the bot would answer its own replies.
-    """
     messages = []
     for entry in payload.get("entry", []):
         for event in entry.get("messaging", []):
@@ -78,8 +53,6 @@ def parse_messenger(payload: dict) -> list[IncomingMessage]:
 
 
 def split_text(text: str, limit: int) -> list[str]:
-    """Split a long reply into pieces under the platform's length limit,
-    breaking at line ends or spaces where possible."""
     parts = []
     while len(text) > limit:
         cut = text.rfind("\n", 0, limit)
@@ -95,7 +68,6 @@ def split_text(text: str, limit: int) -> list[str]:
 
 
 class MetaSender:
-    """Sends replies through the Graph API."""
 
     def __init__(
         self,
@@ -139,5 +111,4 @@ class MetaSender:
             log.error("%s send failed: %s", channel, error)
             return
         if response.status_code >= 400:
-            # Meta's error body says what is wrong (expired token, missing permission...).
             log.error("%s send failed (%s): %s", channel, response.status_code, response.text[:500])

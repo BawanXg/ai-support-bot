@@ -24,8 +24,6 @@ def messenger_payload(text="Do you do group tours?", is_echo=False):
     }
 
 
-# ---- parsing ---------------------------------------------------------------
-
 def test_parse_whatsapp_text_message():
     [message] = parse_whatsapp(whatsapp_payload())
     assert (message.sender_id, message.text, message.message_id) == ("15125550123", "What are your opening hours?", "wamid.1")
@@ -50,8 +48,6 @@ def test_split_text_respects_limit():
     assert " ".join(parts).split() == ["word"] * 1000
 
 
-# ---- verification (GET) ----------------------------------------------------
-
 def test_verify_returns_challenge_for_correct_token(client):
     params = {"hub.mode": "subscribe", "hub.verify_token": VERIFY_TOKEN, "hub.challenge": "12345"}
     for url in ("/webhooks/whatsapp", "/webhooks/messenger"):
@@ -64,8 +60,6 @@ def test_verify_rejects_wrong_token(client):
     params = {"hub.mode": "subscribe", "hub.verify_token": "wrong", "hub.challenge": "12345"}
     assert client.get("/webhooks/whatsapp", params=params).status_code == 403
 
-
-# ---- receiving (POST) ------------------------------------------------------
 
 def test_unsigned_webhook_is_rejected_and_not_answered(client, sender, fake_client):
     response = client.post("/webhooks/whatsapp", json=whatsapp_payload())

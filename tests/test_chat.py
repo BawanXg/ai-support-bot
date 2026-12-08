@@ -14,7 +14,6 @@ def test_chat_returns_reply(client, fake_client):
     request = fake_client.beta.messages.calls[0]
     assert request["model"] == "claude-opus-5-5"
     assert "ONLY the information" in request["system"]
-    # The relevant knowledge section was sent along with the question.
     assert "Opening hours" in request["messages"][-1]["content"]
 
 

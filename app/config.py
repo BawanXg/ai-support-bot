@@ -1,9 +1,3 @@
-"""Settings, read once from environment variables.
-
-Nothing secret is ever written in the source. Copy `.env.example` to `.env`
-for local development; on a server, set the same variables in the service.
-"""
-
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,21 +16,17 @@ def _list(name: str) -> list[str]:
 
 @dataclass
 class Settings:
-    # Claude
     claude_model: str = "claude-opus-5-5"
-    claude_effort: str = "low"  # low | medium | high; "low" suits short support chat
+    claude_effort: str = "low"
     claude_max_tokens: int = 16000
 
-    # Business shown in the system prompt
     business_name: str = "Harbor Lane Travel"
     knowledge_dir: Path = PROJECT_ROOT / "knowledge"
     top_k_chunks: int = 4
 
-    # Conversation memory
     memory_max_turns: int = 6
     memory_ttl_seconds: int = 30 * 60
 
-    # Meta (WhatsApp Cloud API + Messenger)
     meta_app_secret: str = ""
     meta_verify_token: str = ""
     whatsapp_token: str = ""
@@ -44,12 +34,10 @@ class Settings:
     messenger_page_token: str = ""
     graph_api_version: str = "v23.0"
 
-    # Web chat: sites allowed to embed the widget from another origin
     allowed_origins: list[str] = field(default_factory=list)
 
 
 def load_settings() -> Settings:
-    """Build Settings from the current environment."""
     defaults = Settings()
     return Settings(
         claude_model=os.getenv("CLAUDE_MODEL", defaults.claude_model),

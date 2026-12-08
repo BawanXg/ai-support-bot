@@ -1,17 +1,9 @@
-"""Knowledge base: split markdown files into sections and find the relevant ones.
-
-Retrieval is plain BM25 keyword scoring. For a few dozen pages of company
-documentation this is fast, needs no extra services, and is easy to debug:
-you can print the scores and see exactly why a section was picked.
-"""
-
 import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Very common words that carry no meaning for search.
 STOPWORDS = {
     "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for",
     "from", "how", "i", "if", "in", "is", "it", "me", "my", "of", "on", "or",
@@ -23,25 +15,19 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 
 
 def tokenize(text: str) -> list[str]:
-    """Lowercase words and numbers, without stopwords."""
     words = re.findall(r"[a-z0-9]+", text.lower())
     return [word for word in words if word not in STOPWORDS]
 
 
 @dataclass
 class Chunk:
-    source: str   # file name, e.g. "refunds.md"
-    heading: str  # e.g. "Cancellations > Refund timeline"
+    source: str
+    heading: str
     text: str
     tokens: list[str] = field(default_factory=list, repr=False)
 
 
 def split_into_chunks(markdown: str, source: str) -> list[Chunk]:
-    """Split one markdown document into one chunk per heading.
-
-    The page title (the first `#` heading) is kept as a prefix, so a section
-    called "Fees" becomes "Cancellations > Fees" and still makes sense alone.
-    """
     chunks: list[Chunk] = []
     title = ""
     heading = ""
@@ -69,20 +55,17 @@ def split_into_chunks(markdown: str, source: str) -> list[Chunk]:
     flush()
 
     for chunk in chunks:
-        # The heading words count too: "Refund timeline" is a strong signal.
         chunk.tokens = tokenize(chunk.heading + " " + chunk.text)
     return chunks
 
 
 class KnowledgeBase:
-    """Holds every chunk and ranks them against a question with BM25."""
 
     def __init__(self, chunks: list[Chunk], k1: float = 1.5, b: float = 0.75):
         self.chunks = chunks
         self.k1 = k1
         self.b = b
         self.avg_length = sum(len(c.tokens) for c in chunks) / len(chunks) if chunks else 0.0
-        # Document frequency: in how many chunks does each word appear?
         self.doc_freq: Counter[str] = Counter()
         for chunk in chunks:
             self.doc_freq.update(set(chunk.tokens))
@@ -110,7 +93,6 @@ class KnowledgeBase:
         return total
 
     def search(self, query: str, top_k: int = 4) -> list[Chunk]:
-        """Return up to `top_k` chunks that share at least one word with the query."""
         query_tokens = tokenize(query)
         if not query_tokens:
             return []

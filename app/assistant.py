@@ -1,11 +1,3 @@
-"""The part that talks to Claude.
-
-For every message: find the relevant knowledge sections, send them with the
-recent conversation to Claude, and return the answer. If the answer is not in
-the knowledge, Claude is told to hand the customer over to a human instead of
-guessing.
-"""
-
 import logging
 from dataclasses import dataclass
 
@@ -20,8 +12,6 @@ HANDOFF_MESSAGE = (
     "I don't have that information, so I'll connect you with our team. "
     "Someone will get back to you here as soon as possible."
 )
-# Claude starts its reply with this marker when a human should take over.
-# The marker is removed before the customer sees the reply.
 HANDOFF_MARKER = "[HANDOFF]"
 ERROR_MESSAGE = "Sorry, I'm having trouble answering right now. Please try again in a minute."
 
@@ -43,15 +33,13 @@ Rules:
   Use plain text, no markdown headings or tables.
 """
 
-# Server-side fallback: if the main model declines a request, the API retries it
-# on a suitable fallback model inside the same call instead of just stopping.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
 @dataclass
 class Reply:
     text: str
-    handoff: bool  # True when a human should take over this conversation
+    handoff: bool
 
 
 def format_knowledge(chunks: list[Chunk]) -> str:
@@ -87,13 +75,9 @@ class SupportAssistant:
     async def reply(self, user_id: str, text: str) -> Reply:
         history = self.memory.get(user_id)
 
-        # Search with the previous question too, so a follow-up such as
-        # "and how much is it?" still finds the right section.
         previous_question = history[-2]["content"] if history else ""
         chunks = self.knowledge.search(f"{previous_question} {text}", top_k=self.top_k)
 
-        # History holds only the plain questions and answers; the knowledge is
-        # attached to the newest message only, which keeps every request small.
         messages = history + [
             {"role": "user", "content": f"{format_knowledge(chunks)}\n\nCustomer: {text}"}
         ]

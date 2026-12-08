@@ -1,12 +1,8 @@
-// Embeddable chat widget. Add to any page with:
-//   <script src="https://your-bot-domain/static/widget.js" data-api="https://your-bot-domain" defer></script>
-// It draws a chat bubble, and sends each message to POST {data-api}/chat.
 (function () {
   const script = document.currentScript;
   const apiBase = (script.dataset.api || "").replace(/\/$/, "");
   const title = script.dataset.title || "Chat with us";
 
-  // One random id per browser, so the bot remembers the conversation.
   let sessionId = localStorage.getItem("support-bot-session");
   if (!sessionId) {
     sessionId = crypto.randomUUID();
@@ -52,7 +48,6 @@
   const form = panel.querySelector("form");
   const input = form.querySelector("input");
 
-  // textContent (never innerHTML) so a reply can't inject HTML into the page.
   function addMessage(text, who) {
     const bubble = document.createElement("div");
     bubble.className = "sb-msg " + (who === "user" ? "sb-user" : "sb-bot");

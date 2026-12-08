@@ -9,8 +9,10 @@ over to a human instead of making something up. It is a small FastAPI app with
 no database and no vector store, so one person can read all of it in an
 afternoon and run it on a cheap VPS.
 
-The knowledge in `knowledge/` is for **Harbor Lane Travel, a made-up travel
-agency** used as demo content. Replace it with your own.
+I made this as a clean, public version of a bot I built for a travel agency in
+Erbil that answers their customers on WhatsApp and Messenger. The knowledge in
+`knowledge/` is for **Harbor Lane Travel, a made-up agency**. Replace it with
+your own.
 
 ## How it works
 
@@ -49,24 +51,14 @@ flowchart LR
 
 ## Features
 
-- **Three channels, one brain:** WhatsApp Cloud API, Facebook Messenger and
-  web chat all share the same assistant.
-- **Grounded answers:** Claude only answers from your files and hands off to
-  a human when it doesn't know. The web endpoint returns `"handoff": true` so
-  you can alert your team.
-- **No vector database:** plain-Python BM25 search over markdown. Edit a file
-  and restart; there is no training or indexing step.
-- **Webhook security:** HMAC-SHA256 signature check on every Meta delivery,
-  compared in constant time. Without an app secret configured, webhooks are
-  refused rather than trusted.
-- **Short memory:** each user's last few exchanges, kept in RAM and forgotten
-  after 30 minutes of silence.
-- **Duplicate protection:** Meta sometimes delivers the same message twice;
-  each message id is answered once.
-- **Embeddable widget:** one `<script>` tag, no framework, renders replies with
-  `textContent` so they can't inject HTML.
-- **Tested without network:** the test suite fakes Claude and the Graph API,
-  so it runs offline with no API key.
+- Works on WhatsApp (Cloud API), Facebook Messenger and a website chat widget, all using the same assistant.
+- Answers only from your files. If the answer isn't there it hands off to a human, and `/chat` returns `"handoff": true` so you can alert your team.
+- Plain keyword search (BM25) over markdown files, no vector database. Edit a file, restart, done.
+- Every Meta webhook is checked with its HMAC-SHA256 signature. If no app secret is set, webhooks are refused.
+- Remembers each user's last few messages for 30 minutes (in memory).
+- Meta sometimes sends the same message twice, so each message id is only answered once.
+- The website widget is one `<script>` tag with no framework, and it shows replies with `textContent` so they can't inject HTML.
+- The tests fake Claude and the Graph API, so they run offline without an API key.
 
 ## Quick start
 
@@ -207,14 +199,13 @@ ai-support-bot/
 
 ## Limits and next steps
 
-This is a deliberately small template. For a busy production deployment you
-would probably add:
+I kept this small on purpose. For a busy business you would probably add:
 
 - a database for conversation history, so it survives restarts and more than
-  one worker can run;
-- a notification (email, Slack, a dashboard) when `handoff` is true;
-- a queue for webhook processing instead of FastAPI background tasks;
-- embeddings-based search if the knowledge grows beyond a few hundred sections.
+  one worker can run
+- a notification (email, Slack, a dashboard) when `handoff` is true
+- a queue for webhook processing instead of FastAPI background tasks
+- embeddings-based search if the knowledge grows beyond a few hundred sections
 
 ## License
 
