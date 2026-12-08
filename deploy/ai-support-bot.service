@@ -1,0 +1,16 @@
+# systemd unit. Copy to /etc/systemd/system/ai-support-bot.service
+[Unit]
+Description=AI support bot (FastAPI)
+After=network.target
+
+[Service]
+User=supportbot
+WorkingDirectory=/opt/ai-support-bot
+EnvironmentFile=/opt/ai-support-bot/.env
+# One worker: conversation memory lives in this process.
+ExecStart=/opt/ai-support-bot/.venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --proxy-headers
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

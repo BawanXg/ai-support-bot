@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harbor Lane Travel - chat demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 48px auto; padding: 0 16px; line-height: 1.5; color: #1f2933; }
+    code { background: #f1f3f5; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Harbor Lane Travel</h1>
+  <p>This is a demo page for a fictional travel agency. Open the chat bubble in
+     the bottom-right corner and ask something like:</p>
+  <ul>
+    <li>What are your opening hours?</li>
+    <li>How much is the deposit?</li>
+    <li>What happens if I cancel 40 days before departure?</li>
+  </ul>
+  <p>To add the widget to any website, include one script tag:</p>
+  <p><code>&lt;script src="https://your-bot-domain/static/widget.js" data-api="https://your-bot-domain" defer&gt;&lt;/script&gt;</code></p>
+
+  <!-- data-api is empty here because the page is served by the bot itself. -->
+  <script src="/static/widget.js" data-api="" data-title="Harbor Lane Travel" defer></script>
+</body>
+</html>

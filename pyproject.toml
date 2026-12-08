@@ -1,0 +1,10 @@
+[project]
+name = "ai-support-bot"
+version = "1.0.0"
+description = "A customer support assistant that answers from your own knowledge files on WhatsApp, Messenger and web chat."
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Bawan Goran" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
